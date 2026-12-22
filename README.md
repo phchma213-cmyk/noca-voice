@@ -52,7 +52,9 @@ Then open **Voice Agent** on your Desktop and wait for "Jarvis is ready".
 |---|---|
 | "Jarvis" | Wakes up |
 | "Jarvis, open YouTube" | Wakes up and does it |
+| "Make it blue instead", while it works | Changes the running task without starting over |
 | "Stop" | Stops the current task (F10 also works) |
+| "Jarvis stop", while it talks | Stops talking |
 | "Jarvis yes" / "Jarvis no" | Answers when it asks for permission. Anything unclear counts as no. |
 | "Okay, go to sleep", or "Jarvis" again | Goes to sleep |
 | "Change your name to Nova" | Renames itself |
