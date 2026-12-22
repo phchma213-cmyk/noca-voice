@@ -1,4 +1,16 @@
-# noca-voice
+<div align="center">
+
+# 🎙️ noca-voice
+
+**Say its name, tell it what to do, and it uses your Windows laptop for you**
+
+<img src="https://img.shields.io/badge/Windows-11-0078D4?style=flat-square" alt="Windows: 11"/>
+<img src="https://img.shields.io/badge/ears-faster--whisper,%20local-111827?style=flat-square" alt="ears: faster-whisper, local"/>
+<img src="https://img.shields.io/badge/brain-Claude%20Code-D97757?style=flat-square" alt="brain: Claude Code"/>
+<img src="https://img.shields.io/badge/hands-NVIDIA%20NOCA%20controller-76B900?style=flat-square&logo=nvidia&logoColor=white" alt="hands: NVIDIA NOCA controller"/>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22C55E?style=flat-square" alt="license: MIT"/></a>
+
+</div>
 
 Control a Windows laptop with your voice. Say its name, tell it what to do, and it uses the mouse, keyboard and apps for you.
 
@@ -13,6 +25,20 @@ It is a small tray app that joins three things:
 - **Ears:** [faster-whisper](https://github.com/SYSTRAN/faster-whisper), running on your own computer
 - **Brain:** [Claude Code](https://code.claude.com), signed in with your own account
 - **Hands:** the Windows computer controller from [NVIDIA NOCA](https://github.com/NVIDIA/NOCA)
+
+```mermaid
+flowchart LR
+    V([Your voice]) --> W[Whisper<br/>on your laptop]
+    W --> N{Said its<br/>name?}
+    N -->|no| Z[Ignored]
+    N -->|yes| C{{Claude Code<br/>sees the screen}}
+    C -->|risky step| P[Asks you<br/>yes or no]
+    P -->|yes| C
+    C --> H[hands.py<br/>blocks terminals, Registry]
+    H --> O[NOCA controller<br/>mouse + keyboard]
+    O -->|new screenshot| C
+    C --> A([Speaks the result])
+```
 
 It uses only NOCA's controller, not NOCA's own agent or its security sandbox.
 
