@@ -1,4 +1,4 @@
-"""Voice agent as a tray app: say its name and "wake up" to wake it, give commands, say "go to sleep" to rest it."""
+"""Voice agent as a tray app: tell it to wake up, give commands, tell it to go to sleep."""
 import difflib, faulthandler, json, os, queue, re, subprocess, sys, threading, time, tkinter as tk
 from multiprocessing.connection import Listener
 import ctypes, winsound
@@ -15,15 +15,14 @@ ASLEEP, AWAKE, WORKING = "asleep", "awake", "working"
 COLORS = {ASLEEP: "#6b7280", AWAKE: "#22c55e", WORKING: "#f59e0b"}
 NOISE = {"you", "thank you", "thanks for watching", "bye", "thank you for watching", "okay", "ok", "hmm", "yeah", "so", "oh"}
 FILLER = {"hey", "hi", "hello", "ok", "okay", "yo", "please", "bro"}
-WAKE = "wake up"                    # with its name, the only words that wake it
-SLEEP = "go to sleep"               # the only words that put it to sleep
+WAKE = "wake up"
 REST = {"sleep", "rest", "jao", "ja"}
-REST_WORDS = REST | set("go to and now you can just please a take again back okay ok so good night i will i'll tell when wake up for some time the until call hope want need".split())
+REST_WORDS = REST | set("go to and now you can just please a take again back okay ok so good night i will i'll tell when wake up for some time the until call hope want need it's sleeping".split())
 THANKS = {"thank", "you", "thanks", "so", "very", "much", "okay", "ok", "bye", "good"}
 
 
-def sounds_like_rest(text):
-    """True for SLEEP and for near misses, which are ignored so they never reach the AI as a command: "go and sleep", "you sleep, I will tell you when to wake up", but not "put the laptop to sleep"."""
+def wants_rest(text):
+    """True when it plainly means "go to sleep", so it can be done at once. Claude decides the unclear ones: see SLEEP in core.py."""
     w = words(text)
     return bool(w) and set(w) <= REST_WORDS and bool(REST & set(w[:5])) and (not {"jao", "ja"} & set(w) or "so" in w)
 
@@ -52,13 +51,13 @@ def split_name(text, name):
 
 
 def says_wake(text, name):
-    """True for the name with WAKE, also when it is repeated or slightly misheard ("wakeup", "make up")."""
+    """True when it plainly means "wake up", also repeated or slightly misheard. Claude decides the unclear ones: see asks_to_wake."""
     named, rest = split_name(text, name)
     if not named:
         return False
     while split_name(rest, name)[0]:
         rest = split_name(rest, name)[1]
-    said, want = "".join(w for w in rest.split() if w not in ("please", "now")), WAKE.replace(" ", "")
+    said, want = "".join(w for w in rest.split() if w not in ("please", "now", "it's", "waking", "time", "to")), WAKE.replace(" ", "")
     times = max(1, round(len(said) / len(want)))
     return difflib.SequenceMatcher(None, said, want * times).ratio() >= 0.8
 
@@ -74,18 +73,17 @@ def decide(state, text, name, asking=False):
     if state == WORKING:
         if STOP.match(rest) or (named and not rest):
             return "stop", ""
-        if rest == SLEEP:
+        if wants_rest(rest):
             return "sleep", ""
-        if sounds_like_rest(rest):
-            return "ignore", ""
         # Anything else joins the running task: a correction, an addition or a question
         return ("ignore", "") if not named and (rest in NOISE or set(rest.split()) <= THANKS) else ("add", text.strip())
     if state == ASLEEP:
-        return ("wake", "") if says_wake(text, name) else ("ignore", "")
-    if rest == SLEEP:
+        if says_wake(text, name):
+            return "wake", ""
+        # Only words said to it by name are worth asking about; its name alone is not enough to wake it.
+        return ("maybe wake", text.strip()) if named and rest and not wants_rest(rest) else ("ignore", "")
+    if wants_rest(rest):
         return "sleep", ""
-    if sounds_like_rest(rest):
-        return "ignore", ""
     if named and (not rest or says_wake(text, name)):   # already awake: it just answers
         return "wake", ""
     m = RENAME.match(rest)
@@ -343,6 +341,12 @@ class App:
             self.voice.hush()           # "stop" said over its answer only means: stop talking
             return
         action, detail = decide(self.state, text, name, bool(self.pending))
+        if action == "maybe wake":
+            before, self.line = self.line, "One moment..."
+            action = "wake" if core.asks_to_wake(detail, name) else "ignore"
+            if self.state != ASLEEP:    # woken from the tray icon meanwhile
+                return
+            self.line = before
         if action == "ignore":          # never logged: it was not meant for the agent
             return
         self.last = time.time()
@@ -416,6 +420,12 @@ class App:
             log("ERROR", str(e))
             reply = "Something went wrong. I saved the details in the log."
         self.answer(False)
+        rest = re.search(r"\bSLEEP\W*$", reply)
+        if rest:                        # Claude understood that it should go to sleep
+            if reply[:rest.start()].strip():
+                self.voice.say(reply[:rest.start()])
+            self.sleep()
+            return
         if self.state == WORKING:
             threading.Thread(target=self.agent.warm, daemon=True).start()
         if reply.strip(" .") == "IGNORE":       # it was not talking to us

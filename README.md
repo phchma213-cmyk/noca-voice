@@ -47,7 +47,7 @@ It uses only NOCA's controller, not NOCA's own agent or its security sandbox.
 **This is an experiment that controls your real computer, with no sandbox.** It can click the wrong thing. Watch it while it works.
 
 - **Screenshots of your whole screen are sent to Claude** for every command. Close anything private first.
-- The microphone is on while the app runs. Until you wake it, speech is processed only on your computer and is not saved.
+- The microphone is on while the app runs. Until you wake it, speech is processed only on your computer and is not saved, with one exception: if a sentence has its name in it but is not plainly "wake up", the text of that sentence goes to Claude to find out what you meant.
 - Claude is told to ask before sending, deleting, buying, installing or changing settings, and to never type passwords or move money. **These are instructions to an AI, not a hard lock.**
 - Text on a web page can try to trick the AI into doing something else. Be careful on sites you do not trust.
 - In code, it refuses to click or type in terminals, Registry Editor and the Claude app. This lowers the risk; it does not remove it.
@@ -76,13 +76,13 @@ Then open **Voice Agent** on your Desktop and wait for "Jarvis is ready".
 
 | Say | What happens |
 |---|---|
-| "Jarvis, wake up" | Wakes up. Nothing else you say wakes it, not even its name alone. |
+| "Jarvis, wake up" | Wakes up. Other ways of saying it work too, with its name. Its name alone does not. |
 | "Open YouTube", once it is awake | Does it |
 | "Make it blue instead", while it works | Changes the running task without starting over |
 | "Stop" | Stops the current task (F10 also works) |
 | "Jarvis stop", while it talks | Stops talking |
 | "Jarvis yes" / "Jarvis no" | Answers when it asks for permission. Anything unclear counts as no. |
-| "Go to sleep" | Goes to sleep. These are the only words that do this; saying "Jarvis" again keeps it awake. |
+| "Go to sleep" | Goes to sleep. Other ways of saying it work too. |
 | "Change your name to Nova" | Renames itself |
 
 It also goes to sleep after 2 quiet minutes. Right-click the tray icon to turn off the microphone, start it with Windows, or open the log.
