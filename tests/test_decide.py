@@ -5,6 +5,9 @@ from app import ASLEEP, AWAKE, WORKING, decide, pause_needed, without_echo
 
 CASES = [
     (ASLEEP, "Jarvis, wake up.", "wake"), (ASLEEP, "Hey Jarvis, wake up.", "wake"), (ASLEEP, "Wake up, Jarvis", "wake"),
+    (ASLEEP, "Jarvis, wakeup.", "wake"), (ASLEEP, "Jarvis, wake up. Jarvis, wake up.", "wake"),
+    (ASLEEP, "Jarvis, Jarvis, wake up", "wake"), (ASLEEP, "Jarvis, make up", "wake"), (ASLEEP, "Jarvis, wake up now please", "wake"),
+    (ASLEEP, "Jarvis, set a wake up call for six", "ignore"), (ASLEEP, "Jarvis, what is up", "ignore"),
     (ASLEEP, "Jarvis", "ignore"), (ASLEEP, "wake up", "ignore"), (ASLEEP, "Jarvis, are you there?", "ignore"), (ASLEEP, "open YouTube", "ignore"),
     (ASLEEP, "Hey Jarvis, open YouTube", "ignore"), (AWAKE, "Hey Jarvis, open YouTube", "run"), (ASLEEP, "I was watching a movie where Jarvis talks", "ignore"),
     (ASLEEP, "Jarvis go to sleep", "ignore"), (AWAKE, "Jarvis.", "wake"), (AWAKE, "Jarvis, wake up", "wake"), (AWAKE, "Okay, go to sleep.", "sleep"),

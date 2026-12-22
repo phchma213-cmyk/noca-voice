@@ -51,6 +51,18 @@ def split_name(text, name):
     return False, " ".join(w)
 
 
+def says_wake(text, name):
+    """True for the name with WAKE, also when it is repeated or slightly misheard ("wakeup", "make up")."""
+    named, rest = split_name(text, name)
+    if not named:
+        return False
+    while split_name(rest, name)[0]:
+        rest = split_name(rest, name)[1]
+    said, want = "".join(w for w in rest.split() if w not in ("please", "now")), WAKE.replace(" ", "")
+    times = max(1, round(len(said) / len(want)))
+    return difflib.SequenceMatcher(None, said, want * times).ratio() >= 0.8
+
+
 def decide(state, text, name, asking=False):
     """Turn what was heard into (action, detail). Pure, so it can be tested without a microphone."""
     named, rest = split_name(text, name)
@@ -69,12 +81,12 @@ def decide(state, text, name, asking=False):
         # Anything else joins the running task: a correction, an addition or a question
         return ("ignore", "") if not named and (rest in NOISE or set(rest.split()) <= THANKS) else ("add", text.strip())
     if state == ASLEEP:
-        return ("wake", "") if named and rest == WAKE else ("ignore", "")
+        return ("wake", "") if says_wake(text, name) else ("ignore", "")
     if rest == SLEEP:
         return "sleep", ""
     if sounds_like_rest(rest):
         return "ignore", ""
-    if named and rest in ("", WAKE):    # already awake: it just answers
+    if named and (not rest or says_wake(text, name)):   # already awake: it just answers
         return "wake", ""
     m = RENAME.match(rest)
     if m:
