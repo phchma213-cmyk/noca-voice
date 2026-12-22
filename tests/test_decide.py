@@ -4,15 +4,21 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app import ASLEEP, AWAKE, WORKING, decide, pause_needed, without_echo
 
 CASES = [
-    (ASLEEP, "Jarvis", "wake"), (ASLEEP, "Hey Jarvis, wake up.", "wake"), (ASLEEP, "open YouTube", "ignore"),
-    (ASLEEP, "Hey Jarvis, open YouTube", "run"), (ASLEEP, "I was watching a movie where Jarvis talks", "ignore"),
-    (ASLEEP, "Jarvis go to sleep", "ignore"), (AWAKE, "Jarvis.", "sleep"), (AWAKE, "Okay, go sleep.", "sleep"),
+    (ASLEEP, "Jarvis, wake up.", "wake"), (ASLEEP, "Hey Jarvis, wake up.", "wake"), (ASLEEP, "Wake up, Jarvis", "wake"),
+    (ASLEEP, "Jarvis, wakeup.", "wake"), (ASLEEP, "Jarvis, wake up. Jarvis, wake up.", "wake"),
+    (ASLEEP, "Jarvis, Jarvis, wake up", "wake"), (ASLEEP, "Jarvis, make up", "wake"), (ASLEEP, "Jarvis, wake up now please", "wake"),
+    (ASLEEP, "Jarvis, set a wake up call for six", "maybe wake"), (ASLEEP, "Jarvis, what is up", "maybe wake"),
+    (ASLEEP, "Jarvis", "ignore"), (ASLEEP, "wake up", "ignore"), (ASLEEP, "Jarvis, are you there?", "maybe wake"),
+    (ASLEEP, "Jarvis, wake up, it's waking time", "wake"), (ASLEEP, "Jarvis, don't wake up", "maybe wake"), (ASLEEP, "open YouTube", "ignore"),
+    (ASLEEP, "Hey Jarvis, open YouTube", "maybe wake"), (AWAKE, "Hey Jarvis, open YouTube", "run"), (ASLEEP, "I was watching a movie where Jarvis talks", "ignore"),
+    (ASLEEP, "Jarvis go to sleep", "ignore"), (AWAKE, "Jarvis.", "wake"), (AWAKE, "Jarvis, wake up", "wake"), (AWAKE, "Okay, go to sleep.", "sleep"),
+    (AWAKE, "Go to sleep", "sleep"), (AWAKE, "Jarvis, go to sleep.", "sleep"), (AWAKE, "Okay, go sleep.", "sleep"),
     (AWAKE, "Okay, go and sleep.", "sleep"), (AWAKE, "You sleep, you sleep. I will tell you when to wake up.", "sleep"),
-    (AWAKE, "so jao", "sleep"), (AWAKE, "Put the laptop to sleep", "run"), (AWAKE, "how do I sleep better", "run"),
+    (AWAKE, "so jao", "sleep"), (AWAKE, "Jarvis, go to sleep, it's sleeping time", "sleep"), (AWAKE, "don't go to sleep", "run"), (AWAKE, "Put the laptop to sleep", "run"), (AWAKE, "how do I sleep better", "run"),
     (AWAKE, "go back", "run"), (AWAKE, "Open Notepad", "run"), (AWAKE, "Thank you so much. Thank you.", "ignore"),
     (AWAKE, "Change your name to Nova", "rename"), (WORKING, "stop", "stop"), (WORKING, "Jarvis stop", "stop"),
     (WORKING, "make it red instead", "add"), (WORKING, "Jarvis, also add a door", "add"),
-    (WORKING, "thank you", "ignore"), (WORKING, "okay go to sleep", "sleep"),
+    (WORKING, "thank you", "ignore"), (WORKING, "okay go to sleep", "sleep"), (WORKING, "you can sleep now", "sleep"),
 ]
 ASKING = [("yes", "ignore"), ("Jarvis, yes.", "yes"), ("Jarvis no", "no"), ("Jarvis, know", "no"),
           ("Jarvis yesterday was fun", "no"), ("Jarvis yes no don't", "no"), ("Jarvis", "ignore")]
