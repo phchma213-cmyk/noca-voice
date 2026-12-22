@@ -1,0 +1,31 @@
+diff --git a/controllers/computer_controller/services/http_surface.py b/controllers/computer_controller/services/http_surface.py
+index 38fb2ba..23496a2 100644
+--- a/controllers/computer_controller/services/http_surface.py
++++ b/controllers/computer_controller/services/http_surface.py
+@@ -268,6 +268,7 @@ class Phase1HttpApplicationService:
+             principal_hash=principal_hash,
+             absolute_deadline_monotonic_ns=absolute_deadline_monotonic_ns,
+             cancellation=cancellation,
++            visual_only=True,
+         )
+         if self._visual_provider not in refreshed:
+             raise HttpCapabilityUnavailable(
+@@ -410,6 +411,7 @@ class Phase1HttpApplicationService:
+         principal_hash: str,
+         absolute_deadline_monotonic_ns: int,
+         cancellation,
++        visual_only: bool = False,
+     ) -> frozenset[str]:
+         refreshed: set[str] = set()
+         pid = None if isinstance(query.pid, UnsetType) else query.pid
+@@ -450,7 +452,9 @@ class Phase1HttpApplicationService:
+                     cancellation=cancellation,
+                 )
+                 refreshed.add(self._visual_provider)
+-        if self._semantic_worker is not None and self._semantic_provider is not None:
++        # Local change: a screenshot needs only visual roots. Asking UI Automation about every
++        # window here made captures take up to 10 s whenever one app was slow to answer.
++        if not visual_only and self._semantic_worker is not None and self._semantic_provider is not None:
+             request_id = self._identities.new_request_id()
+             try:
+                 response = self._semantic_worker.send(

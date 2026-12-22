@@ -1,0 +1,9 @@
+# private: never commit
+creds/
+logs/
+config.json
+*.log
+# downloaded by setup.ps1
+noca/
+.venv/
+__pycache__/
