@@ -1,4 +1,4 @@
-"""Voice agent as a tray app: say its name to wake it, give commands, say "go to sleep" to rest it."""
+"""Voice agent as a tray app: say its name and "wake up" to wake it, give commands, say "go to sleep" to rest it."""
 import difflib, faulthandler, json, os, queue, re, subprocess, sys, threading, time, tkinter as tk
 from multiprocessing.connection import Listener
 import ctypes, winsound
@@ -15,13 +15,15 @@ ASLEEP, AWAKE, WORKING = "asleep", "awake", "working"
 COLORS = {ASLEEP: "#6b7280", AWAKE: "#22c55e", WORKING: "#f59e0b"}
 NOISE = {"you", "thank you", "thanks for watching", "bye", "thank you for watching", "okay", "ok", "hmm", "yeah", "so", "oh"}
 FILLER = {"hey", "hi", "hello", "ok", "okay", "yo", "please", "bro"}
+WAKE = "wake up"                    # with its name, the only words that wake it
+SLEEP = "go to sleep"               # the only words that put it to sleep
 REST = {"sleep", "rest", "jao", "ja"}
 REST_WORDS = REST | set("go to and now you can just please a take again back okay ok so good night i will i'll tell when wake up for some time the until call hope want need".split())
 THANKS = {"thank", "you", "thanks", "so", "very", "much", "okay", "ok", "bye", "good"}
 
 
-def wants_rest(text):
-    """True for "go to sleep", "go and sleep", "you sleep, I will tell you when to wake up", but not "put the laptop to sleep"."""
+def sounds_like_rest(text):
+    """True for SLEEP and for near misses, which are ignored so they never reach the AI as a command: "go and sleep", "you sleep, I will tell you when to wake up", but not "put the laptop to sleep"."""
     w = words(text)
     return bool(w) and set(w) <= REST_WORDS and bool(REST & set(w[:5])) and (not {"jao", "ja"} & set(w) or "so" in w)
 
@@ -60,17 +62,20 @@ def decide(state, text, name, asking=False):
     if state == WORKING:
         if STOP.match(rest) or (named and not rest):
             return "stop", ""
-        if wants_rest(rest):
+        if rest == SLEEP:
             return "sleep", ""
+        if sounds_like_rest(rest):
+            return "ignore", ""
         # Anything else joins the running task: a correction, an addition or a question
         return ("ignore", "") if not named and (rest in NOISE or set(rest.split()) <= THANKS) else ("add", text.strip())
     if state == ASLEEP:
-        if not named or wants_rest(rest):
-            return "ignore", ""
-        if not rest or re.fullmatch(r"(wake up|are you there|uth jao?|get up)", rest):
-            return "wake", ""
-    elif (named and not rest) or wants_rest(rest):
+        return ("wake", "") if named and rest == WAKE else ("ignore", "")
+    if rest == SLEEP:
         return "sleep", ""
+    if sounds_like_rest(rest):
+        return "ignore", ""
+    if named and rest in ("", WAKE):    # already awake: it just answers
+        return "wake", ""
     m = RENAME.match(rest)
     if m:
         return "rename", " ".join(m.group(1).split()[:2]).title()
@@ -280,8 +285,8 @@ class App:
             return
         faulthandler.cancel_dump_traceback_later()
         log("APP", f"ready in {time.time() - began:.0f}s, speech on the {self.device}")
-        self.line = f'Say "{self.cfg["name"]}" to wake me'
-        self.voice.say(f"{self.cfg['name']} is ready. Say my name to wake me.")
+        self.line = f'Say "{self.cfg["name"]}, {WAKE}" to wake me'
+        self.voice.say(f"{self.cfg['name']} is ready. Say my name and {WAKE}.")
         threading.Thread(target=self.microphone, daemon=True).start()
         while True:
             try:
@@ -326,12 +331,6 @@ class App:
             self.voice.hush()           # "stop" said over its answer only means: stop talking
             return
         action, detail = decide(self.state, text, name, bool(self.pending))
-        if self.state == ASLEEP and action in ("run", "rename"):     # re-hear the whole command accurately
-            threading.Thread(target=self.agent.warm, daemon=True).start()
-            text = self.hear(audio, good=True)
-            action, detail = decide(AWAKE, text, name)
-            if action == "sleep":
-                action = "wake"
         if action == "ignore":          # never logged: it was not meant for the agent
             return
         self.last = time.time()
@@ -382,7 +381,7 @@ class App:
 
     def sleep(self, quiet=False):
         threading.Thread(target=self.agent.cool, daemon=True).start()
-        self.state, self.line = ASLEEP, f'Say "{self.cfg["name"]}" to wake me'
+        self.state, self.line = ASLEEP, f'Say "{self.cfg["name"]}, {WAKE}" to wake me'
         if quiet:
             winsound.MessageBeep(winsound.MB_OK)
         else:
